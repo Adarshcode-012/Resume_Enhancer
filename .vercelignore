@@ -1,0 +1,12 @@
+backend/
+**/*.py
+**/*.pyc
+**/__pycache__/
+**/.venv/
+**/venv/
+**/node_modules/
+.git/
+.env
+.env.local
+**/temp/
+debug.log

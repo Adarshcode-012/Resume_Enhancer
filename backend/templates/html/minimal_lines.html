@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume - {{FULL_NAME}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 16mm 18mm;
+        }
+
+        :root {
+            --accent: {{ACCENT_COLOR}};
+            --accent-light: {{ACCENT_COLOR_LIGHT}};
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Lora", Georgia, serif;
+            font-size: 10px;
+            line-height: 1.5;
+            color: #1f2937;
+            width: 210mm;
+            background: white;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+        }
+
+        .name {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+
+        .header-line {
+            width: 60px;
+            height: 2px;
+            background: var(--accent);
+            margin: 4px auto 6px;
+        }
+
+        .contact-info {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            font-size: 9px;
+            color: #4b5563;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+        }
+
+        /* Section header */
+        .section {
+            margin-top: 10px;
+            page-break-inside: avoid;
+        }
+
+        .section-header {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent);
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        /* Objective */
+        .objective-text {
+            font-size: 10px;
+            line-height: 1.5;
+            margin-bottom: 4px;
+            color: #374151;
+            padding-left: 8px;
+            border-left: 2px solid var(--accent);
+        }
+
+        /* Experience entries */
+        .entry {
+            margin-bottom: 8px;
+            padding-left: 8px;
+            border-left: 2px solid var(--accent);
+        }
+
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2px;
+        }
+
+        .entry-title {
+            font-weight: 600;
+            font-size: 10px;
+            color: #111827;
+        }
+
+        .entry-date {
+            font-size: 9px;
+            color: #6b7280;
+        }
+
+        .entry-subtitle {
+            font-size: 9px;
+            color: var(--accent);
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+
+        .bullet {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 2px;
+        }
+
+        .bullet-point {
+            width: 3px;
+            height: 3px;
+            background: #111827;
+            border-radius: 50%;
+            margin-top: 3px;
+            margin-right: 6px;
+            flex-shrink: 0;
+        }
+
+        .bullet-text {
+            flex: 1;
+            font-size: 9px;
+            line-height: 1.4;
+            color: #374151;
+        }
+
+        /* Skills */
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 4px;
+            padding-left: 8px;
+        }
+
+        .skill-tag {
+            background: white;
+            color: var(--accent);
+            padding: 3px 7px;
+            border: 1px solid var(--accent);
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 500;
+        }
+
+        /* Education */
+        .education-entry {
+            margin-bottom: 6px;
+            padding-left: 8px;
+            border-left: 2px solid var(--accent);
+        }
+
+        .degree {
+            font-weight: 600;
+            font-size: 10px;
+            color: #111827;
+        }
+
+        .school {
+            font-size: 9px;
+            color: #4b5563;
+        }
+
+        /* Projects */
+        .project {
+            margin-bottom: 6px;
+            padding-left: 8px;
+            border-left: 2px solid var(--accent);
+        }
+
+        .project-title {
+            font-weight: 600;
+            font-size: 10px;
+            color: #111827;
+        }
+
+        .project-tech {
+            font-size: 8px;
+            color: #6b7280;
+            margin: 1px 0;
+            font-style: italic;
+        }
+
+        .project-description {
+            font-size: 9px;
+            line-height: 1.4;
+            color: #374151;
+        }
+
+        /* Certifications */
+        .certification {
+            margin-bottom: 4px;
+            padding-left: 8px;
+            border-left: 2px solid var(--accent);
+            font-size: 9px;
+        }
+
+        .cert-name {
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .cert-issuer {
+            color: #4b5563;
+        }
+
+        /* Achievements */
+        .achievement {
+            margin-bottom: 3px;
+            padding-left: 8px;
+            border-left: 2px solid var(--accent);
+            font-size: 9px;
+            line-height: 1.4;
+            color: #374151;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="name">{{FULL_NAME}}</div>
+        <div class="header-line"></div>
+        <div class="contact-info">
+            <div class="contact-item">{{EMAIL}}</div>
+            <div class="contact-item">{{PHONE}}</div>
+            <div class="contact-item">{{LINKEDIN}}</div>
+            <div class="contact-item">{{GITHUB}}</div>
+        </div>
+    </div>
+
+    <!-- Objective -->
+    <!-- {{OBJECTIVE_BLOCK}} -->
+    <div class="section">
+        <div class="section-header">Professional Summary</div>
+        <div class="objective-text">{{OBJECTIVE}}</div>
+    </div>
+    <!-- {{/OBJECTIVE_BLOCK}} -->
+
+    <!-- Experience -->
+    <!-- {{EXPERIENCE_BLOCK}} -->
+    <div class="section">
+        <div class="section-header">Professional Experience</div>
+        <!-- {{EXPERIENCE_ITEM}} -->
+        <div class="entry">
+            <div class="entry-header">
+                <div class="entry-title">{{EXPERIENCE_JOB_TITLE}}</div>
+                <div class="entry-date">{{EXPERIENCE_DATES}}</div>
+            </div>
+            <div class="entry-subtitle">{{EXPERIENCE_COMPANY}}</div>
+            <div>
+                <!-- {{EXPERIENCE_BULLETS}} -->
+                <div class="bullet">
+                    <div class="bullet-point"></div>
+                    <div class="bullet-text">{{EXPERIENCE_BULLET}}</div>
+                </div>
+                <!-- {{/EXPERIENCE_BULLETS}} -->
+            </div>
+        </div>
+        <!-- {{/EXPERIENCE_ITEM}} -->
+    </div>
+    <!-- {{/EXPERIENCE_BLOCK}} -->
+
+    <!-- Education -->
+    <!-- {{EDUCATION_BLOCK}} -->
+    <div class="section">
+        <div class="section-header">Education</div>
+        <div class="education-entry">
+            <div class="degree">{{EDUCATION_DEGREE}}</div>
+            <div class="school">{{EDUCATION_SCHOOL}}, {{EDUCATION_YEAR}}</div>
+        </div>
+    </div>
+    <!-- {{/EDUCATION_BLOCK}} -->
+
+    <!-- Skills -->
+    <!-- {{SKILLS_BLOCK}} -->
+    <div class="section">
+        <div class="section-header">Skills</div>
+        <div class="skills-list">
+            <!-- {{SKILLS_ITEM}} -->
+            <div class="skill-tag">{{SKILLS_TEXT}}</div>
+            <!-- {{/SKILLS_ITEM}} -->
+        </div>
+    </div>
+    <!-- {{/SKILLS_BLOCK}} -->
+
+    <!-- Projects -->
+    <!-- {{PROJECTS_BLOCK}} -->
+    <div class="section">
+        <div class="section-header">Projects</div>
+        <!-- {{PROJECTS_ITEM}} -->
+        <div class="project">
+            <div class="project-title">{{PROJECTS_NAME}}</div>
+            <div class="project-tech">{{PROJECTS_TECHNOLOGIES}}</div>
+            <div class="project-description">{{PROJECTS_DESCRIPTION}}</div>
+        </div>
+        <!-- {{/PROJECTS_ITEM}} -->
+    </div>
+    <!-- {{/PROJECTS_BLOCK}} -->
+
+    <!-- Certifications -->
+    <!-- {{CERTIFICATIONS_BLOCK}} -->
+    <div class="section">
+        <div class="section-header">Certifications</div>
+        <!-- {{CERTIFICATIONS_ITEM}} -->
+        <div class="certification">
+            <span class="cert-name">{{CERTIFICATIONS_NAME}}</span> •
+            <span class="cert-issuer">{{CERTIFICATIONS_ISSUER}}</span>
+        </div>
+        <!-- {{/CERTIFICATIONS_ITEM}} -->
+    </div>
+    <!-- {{/CERTIFICATIONS_BLOCK}} -->
+
+    <!-- Achievements -->
+    <!-- {{ACHIEVEMENTS_BLOCK}} -->
+    <div class="section">
+        <div class="section-header">Achievements</div>
+        <!-- {{ACHIEVEMENTS_ITEM}} -->
+        <div class="achievement">{{ACHIEVEMENTS_TEXT}}</div>
+        <!-- {{/ACHIEVEMENTS_ITEM}} -->
+    </div>
+    <!-- {{/ACHIEVEMENTS_BLOCK}} -->
+</body>
+</html>
