@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     TEMP_DIR: str = "./temp"
     LOG_LEVEL: str = "INFO"
     DEBUG: bool = False
+    USE_ADVANCED_PARSER: bool = True
 
     @property
     def max_file_size_bytes(self) -> int:
