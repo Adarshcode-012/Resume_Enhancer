@@ -3,6 +3,7 @@ import type {
   ATSResult,
   EnhancedResumeData,
   ResumeData,
+  TokenUsage,
 } from '../types'
 
 /* ─── Section Review State ─────────────────────────────── */
@@ -76,6 +77,10 @@ interface ResumeContextType {
   latexCode: string
   setLatexCode: (code: string) => void
 
+  // Token usage from AI enhancement
+  tokenUsage: TokenUsage | null
+  setTokenUsage: (usage: TokenUsage | null) => void
+
   // Utility
   resetAll: () => void
 }
@@ -109,6 +114,8 @@ const defaultContext: ResumeContextType = {
   setGeneratedIds: () => {},
   latexCode: '',
   setLatexCode: () => {},
+  tokenUsage: null,
+  setTokenUsage: () => {},
   resetAll: () => {},
 }
 
@@ -144,6 +151,7 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
     pdfAvailable: boolean
   } | null>(null)
   const [latexCode, setLatexCode] = useState<string>('')
+  const [tokenUsage, setTokenUsage] = useState<TokenUsage | null>(null)
 
   const resetAll = () => {
     setFileId(null)
@@ -159,6 +167,7 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
     setEditorSections([])
     setGeneratedIds(null)
     setLatexCode('')
+    setTokenUsage(null)
   }
 
   return (
@@ -190,6 +199,8 @@ export function ResumeProvider({ children }: { children: ReactNode }) {
         setGeneratedIds,
         latexCode,
         setLatexCode,
+        tokenUsage,
+        setTokenUsage,
         resetAll,
       }}
     >

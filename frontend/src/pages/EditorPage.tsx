@@ -17,6 +17,7 @@ export default function EditorPage() {
   const {
     resumeData,
     enhancedData,
+    tokenUsage,
   } = useResume()
 
   const [latexCode, setLatexCode] = useState<string>('')
@@ -27,6 +28,107 @@ export default function EditorPage() {
   const [latexError, setLatexError] = useState<string | null>(null)
   const [canCompileServer, setCanCompileServer] = useState<boolean | null>(null)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+
+  const [isGeneratingReadme, setIsGeneratingReadme] = useState(false)
+  const [isGeneratingPortfolio, setIsGeneratingPortfolio] = useState(false)
+
+  // Automation portal base URL (Flask runs on 5000 locally)
+  const PORTAL_URL = 'http://localhost:5000'
+
+  // ── Build shared payload for README / Portfolio ────────
+  const buildPortalPayload = useCallback((theme?: string) => {
+    if (!resumeData) return null
+    return {
+      contact: {
+        full_name: resumeData.contact?.full_name || '',
+        email:     resumeData.contact?.email     || '',
+        phone:     resumeData.contact?.phone     || '',
+        linkedin:  (resumeData.contact as any)?.linkedin || (resumeData.contact as any)?.linkedin_url || '',
+        github:    (resumeData.contact as any)?.github   || (resumeData.contact as any)?.github_url   || '',
+      },
+      enhanced: enhancedData
+        ? {
+            objective:       enhancedData.objective,
+            skills_formatted: enhancedData.skills_formatted,
+            experience:      enhancedData.experience,
+            projects:        enhancedData.projects,
+            achievements:    enhancedData.achievements,
+          }
+        : {},
+      objective:       resumeData.objective        || '',
+      education:       resumeData.education        || [],
+      skills:          resumeData.skills           || [],
+      experience:      resumeData.experience       || [],
+      projects:        resumeData.projects         || [],
+      certifications:  resumeData.certifications   || [],
+      achievements:    resumeData.achievements     || [],
+      extracurricular: (resumeData as any).extracurricular || [],
+      domain:          resumeData.domain           || 'Software Engineer',
+      ...(theme ? { theme } : {}),
+    }
+  }, [resumeData, enhancedData])
+
+  // ── GitHub README download ─────────────────────────────
+  const generateReadme = useCallback(async () => {
+    const payload = buildPortalPayload()
+    if (!payload) return
+    setIsGeneratingReadme(true)
+    try {
+      const res = await fetch(`${PORTAL_URL}/readme/generate-json`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Unknown error' }))
+        alert(`README generation failed: ${err.error || res.statusText}`)
+        return
+      }
+      const blob = await res.blob()
+      const url  = URL.createObjectURL(blob)
+      const a    = document.createElement('a')
+      const name = resumeData?.contact?.full_name?.replace(/\s+/g, '_') || 'resume'
+      a.href     = url
+      a.download = `${name}_github_readme.md`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err: any) {
+      alert(`Could not reach Automation Portal (localhost:5000). Make sure it is running.\n\n${err?.message || err}`)
+    } finally {
+      setIsGeneratingReadme(false)
+    }
+  }, [buildPortalPayload, resumeData])
+
+  // ── Portfolio download ────────────────────────────────
+  const generatePortfolio = useCallback(async (theme = 'blue') => {
+    const payload = buildPortalPayload(theme)
+    if (!payload) return
+    setIsGeneratingPortfolio(true)
+    try {
+      const res = await fetch(`${PORTAL_URL}/portfolio/generate-json`, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload),
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: 'Unknown error' }))
+        alert(`Portfolio generation failed: ${err.error || res.statusText}`)
+        return
+      }
+      const blob = await res.blob()
+      const url  = URL.createObjectURL(blob)
+      const a    = document.createElement('a')
+      const name = resumeData?.contact?.full_name?.replace(/\s+/g, '_') || 'portfolio'
+      a.href     = url
+      a.download = `${name}_portfolio.html`
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err: any) {
+      alert(`Could not reach Automation Portal (localhost:5000). Make sure it is running.\n\n${err?.message || err}`)
+    } finally {
+      setIsGeneratingPortfolio(false)
+    }
+  }, [buildPortalPayload, resumeData])
 
   // ── Build the payload for /api/generate-latex ──────────
   const buildLatexPayload = useCallback(() => {
@@ -431,6 +533,97 @@ export default function EditorPage() {
             >
               Download PDF
             </button>
+          )}
+
+          {/* Divider */}
+          <div style={{ width: '1px', height: '24px', background: '#1e293b', flexShrink: 0 }} />
+
+          {/* GitHub README */}
+          <button
+            onClick={generateReadme}
+            disabled={isGeneratingReadme || isLoadingLatex}
+            title="Generate a GitHub profile README.md from your resume (requires Automation Portal on localhost:5000)"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '6px 12px',
+              background: isGeneratingReadme ? '#1c1c2e' : '#0d1117',
+              color: isGeneratingReadme ? '#6b7280' : '#c9d1d9',
+              border: '1px solid #30363d',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: isGeneratingReadme ? 'wait' : 'pointer',
+              opacity: isLoadingLatex ? 0.4 : 1,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            {isGeneratingReadme ? 'Generating...' : 'GitHub README'}
+          </button>
+
+          {/* Portfolio */}
+          <button
+            onClick={() => generatePortfolio('blue')}
+            disabled={isGeneratingPortfolio || isLoadingLatex}
+            title="Generate a portfolio website HTML from your resume (requires Automation Portal on localhost:5000)"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '6px 12px',
+              background: isGeneratingPortfolio ? '#1c1524' : '#13111c',
+              color: isGeneratingPortfolio ? '#6b7280' : '#a78bfa',
+              border: '1px solid #4c1d95',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: isGeneratingPortfolio ? 'wait' : 'pointer',
+              opacity: isLoadingLatex ? 0.4 : 1,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+            </svg>
+            {isGeneratingPortfolio ? 'Generating...' : 'Portfolio'}
+          </button>
+
+          {tokenUsage && (
+            <div
+              title={`Input: ${tokenUsage.input_tokens.toLocaleString()} tokens\nOutput: ${tokenUsage.output_tokens.toLocaleString()} tokens\nTotal: ${tokenUsage.total_tokens.toLocaleString()} tokens\nCost: $${tokenUsage.cost_usd.toFixed(5)}`}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '4px 10px',
+                background: '#0f2a1a',
+                border: '1px solid #166534',
+                borderRadius: '6px',
+                fontSize: '11px',
+                color: '#4ade80',
+                cursor: 'default',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4ade80" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 8v4l3 3"/>
+              </svg>
+              <span style={{ color: '#86efac' }}>
+                {tokenUsage.total_tokens.toLocaleString()} tokens
+              </span>
+              <span style={{ color: '#4b5563' }}>|</span>
+              <span style={{ color: '#fbbf24' }}>
+                ${tokenUsage.cost_usd.toFixed(5)}
+              </span>
+              <span style={{ color: '#4b5563', fontSize: '10px' }}>gpt-4o-mini</span>
+            </div>
           )}
         </div>
 

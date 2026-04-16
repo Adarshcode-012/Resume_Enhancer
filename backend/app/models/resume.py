@@ -82,6 +82,15 @@ class EnhancedResumeData(BaseModel):
     achievements: list[str] = Field(default_factory=list)
 
 
+class TokenUsage(BaseModel):
+    """Token and cost tracking for a single AI enhancement call."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
+    cost_usd: float = 0.0
+
+
 class EnhanceRequest(BaseModel):
     """Request body for POST /api/enhance."""
 
@@ -95,3 +104,4 @@ class EnhanceResponse(BaseModel):
     enhanced: EnhancedResumeData
     original: ResumeData
     suggestions: list[str] = Field(default_factory=list)
+    token_usage: TokenUsage = Field(default_factory=TokenUsage)

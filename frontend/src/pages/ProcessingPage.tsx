@@ -17,7 +17,7 @@ const STEP_DELAY = 1200; // ms per step
 
 export default function ProcessingPage() {
   const navigate = useNavigate();
-  const { resumeData, setEnhancedData } = useResume();
+  const { resumeData, setEnhancedData, setTokenUsage } = useResume();
 
   const [activeStep, setActiveStep] = useState(0);
   const [animationDone, setAnimationDone] = useState(false);
@@ -90,6 +90,9 @@ export default function ProcessingPage() {
       console.log("[ProcessingPage] API SUCCESS - response received");
       clearTimeout(enhanceTimeout);
       setEnhancedData(result.enhanced);
+      if (result.token_usage) {
+        setTokenUsage(result.token_usage);
+      }
       setIsSlowConnection(false);
       return result;
     } catch (err) {

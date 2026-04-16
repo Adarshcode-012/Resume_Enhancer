@@ -72,10 +72,18 @@ export interface EnhanceRequest {
   domain: string;
 }
 
+export interface TokenUsage {
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  cost_usd: number;
+}
+
 export interface EnhanceResponse {
   enhanced: EnhancedResumeData;
   original: ResumeData;
   suggestions: string[];
+  token_usage: TokenUsage;
 }
 
 /* --- ATS --- */

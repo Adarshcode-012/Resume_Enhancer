@@ -10,6 +10,7 @@ from app.models.resume import (
     AIEnhancementError,
     EnhanceRequest,
     EnhanceResponse,
+    TokenUsage,
 )
 from app.services.ai_enhancer import AIEnhancer
 
@@ -57,11 +58,12 @@ async def enhance(request: EnhanceRequest, raw_request: Request) -> EnhanceRespo
     enhancer = AIEnhancer()
 
     try:
-        enhanced = await enhancer.enhance(request.resume_data, request.domain)
+        enhanced, token_usage = await enhancer.enhance(request.resume_data, request.domain)
         return EnhanceResponse(
             enhanced=enhanced,
             original=request.resume_data,
             suggestions=[],
+            token_usage=token_usage,
         )
     except AIEnhancementError as exc:
         logger.warning("Enhancement error: %s", exc.message)
