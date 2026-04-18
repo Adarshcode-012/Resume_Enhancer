@@ -1,8 +1,13 @@
 export default function Footer() {
   return (
-    <footer className="border-t border-border mt-auto">
-      <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-text-secondary">
-        <p>&copy; {new Date().getFullYear()} PolishCV. Built for students, by students.</p>
+    <footer style={{ borderTop: "3px solid #000", background: "#FFFFFF" }} className="mt-auto">
+      <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+        <p className="text-xs font-black uppercase tracking-widest" style={{ color: "#aaa" }}>
+          &copy; {new Date().getFullYear()} Upstride
+        </p>
+        <p className="text-xs font-black uppercase" style={{ color: "#aaa" }}>
+          Built for students
+        </p>
       </div>
     </footer>
   );

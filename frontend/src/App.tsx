@@ -1,6 +1,7 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
 import { ResumeProvider, useResume } from "./context/ResumeContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { StepGuard } from "./components/StepGuard";
 import { checkHealth } from "./services/api";
@@ -16,64 +17,99 @@ import ResultsPage from "./pages/ResultsPage";
 import EditorPage from "./pages/EditorPage";
 import DownloadPage from "./pages/DownloadPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import LinkedInReviewPage from "./pages/LinkedInReviewPage";
+import LoginPage from "./pages/LoginPage";
+import AdminPage from "./pages/AdminPage";
+import FounderInternPage from "./pages/FounderInternPage";
+import LeaderboardPage from "./pages/LeaderboardPage";
 import "./index.css";
+
+function AuthGuard({ children }: { children: ReactNode }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return (
+    <div className="flex items-center justify-center min-h-screen" style={{ background: "#0A0A0A" }}>
+      <div className="text-xs font-black uppercase tracking-widest" style={{ color: "#F5C400" }}>
+        Loading...
+      </div>
+    </div>
+  );
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
 
 function AppRoutes() {
   const { fileId, resumeData, templateChoice, enhancedData, reviewedSections } = useResume();
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/upload" element={<UploadPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/" element={<AuthGuard><HomePage /></AuthGuard>} />
+      <Route path="/upload" element={<AuthGuard><UploadPage /></AuthGuard>} />
       <Route
         path="/verify"
         element={
-          <StepGuard condition={!!fileId} redirectTo="/">
-            <VerifyPage />
-          </StepGuard>
+          <AuthGuard>
+            <StepGuard condition={!!fileId} redirectTo="/">
+              <VerifyPage />
+            </StepGuard>
+          </AuthGuard>
         }
       />
       <Route
         path="/processing"
         element={
-          <StepGuard condition={!!resumeData && !!templateChoice} redirectTo="/">
-            <ProcessingPage />
-          </StepGuard>
+          <AuthGuard>
+            <StepGuard condition={!!resumeData && !!templateChoice} redirectTo="/">
+              <ProcessingPage />
+            </StepGuard>
+          </AuthGuard>
         }
       />
       <Route
         path="/review"
         element={
-          <StepGuard condition={!!enhancedData} redirectTo="/">
-            <ReviewPage />
-          </StepGuard>
+          <AuthGuard>
+            <StepGuard condition={!!enhancedData} redirectTo="/">
+              <ReviewPage />
+            </StepGuard>
+          </AuthGuard>
         }
       />
       <Route
         path="/templates"
         element={
-          <StepGuard condition={!!resumeData} redirectTo="/">
-            <TemplatePage />
-          </StepGuard>
+          <AuthGuard>
+            <StepGuard condition={!!resumeData} redirectTo="/">
+              <TemplatePage />
+            </StepGuard>
+          </AuthGuard>
         }
       />
       <Route
         path="/editor"
         element={
-          <StepGuard condition={reviewedSections.length > 0} redirectTo="/">
-            <EditorPage />
-          </StepGuard>
+          <AuthGuard>
+            <StepGuard condition={reviewedSections.length > 0} redirectTo="/">
+              <EditorPage />
+            </StepGuard>
+          </AuthGuard>
         }
       />
-      <Route path="/results" element={<ResultsPage />} />
+      <Route path="/results" element={<AuthGuard><ResultsPage /></AuthGuard>} />
       <Route
         path="/download"
         element={
-          <StepGuard condition={reviewedSections.length > 0} redirectTo="/">
-            <DownloadPage />
-          </StepGuard>
+          <AuthGuard>
+            <StepGuard condition={reviewedSections.length > 0} redirectTo="/">
+              <DownloadPage />
+            </StepGuard>
+          </AuthGuard>
         }
       />
+      <Route path="/linkedin-review" element={<AuthGuard><LinkedInReviewPage /></AuthGuard>} />
+      <Route path="/admin" element={<AuthGuard><AdminPage /></AuthGuard>} />
+      <Route path="/founder-intern" element={<FounderInternPage />} />
+      <Route path="/leaderboard" element={<AuthGuard><LeaderboardPage /></AuthGuard>} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
@@ -81,35 +117,32 @@ function AppRoutes() {
 
 function AppContent() {
   const [backendReady, setBackendReady] = useState<boolean | null>(null);
+  const { isLoading } = useAuth();
 
   useEffect(() => {
     const checkBackend = async () => {
       const isHealthy = await checkHealth();
       setBackendReady(isHealthy);
     };
-
     checkBackend();
-    // Check every 5 seconds if backend becomes available
     const interval = setInterval(checkBackend, 5000);
     return () => clearInterval(interval);
   }, []);
 
+  if (isLoading) return null;
+
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Backend not available banner */}
       {backendReady === false && (
-        <div className="bg-red-900/20 border-b border-red-500/20 px-6 py-3">
-          <div className="max-w-6xl mx-auto text-sm text-red-400 flex items-center justify-between">
-            <span>
-              ⚠️ Backend server is not responding. Make sure to run:{" "}
-              <code className="bg-red-900/40 px-2 py-1 rounded text-xs">
-                uvicorn app.main:app --reload --port 8001
-              </code>
-            </span>
+        <div style={{ background: "rgba(239,68,68,0.1)", borderBottom: "2px solid #ef4444" }} className="px-6 py-3">
+          <div className="max-w-6xl mx-auto text-sm font-bold" style={{ color: "#ef4444" }}>
+            Backend not responding — run:{" "}
+            <code className="px-2 py-1 text-xs" style={{ background: "#200" }}>
+              uvicorn app.main:app --reload --port 8001
+            </code>
           </div>
         </div>
       )}
-
       <Header />
       <main className="flex-1">
         <AppRoutes />
@@ -122,11 +155,13 @@ function AppContent() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ResumeProvider>
-        <BrowserRouter>
-          <AppContent />
-        </BrowserRouter>
-      </ResumeProvider>
+      <AuthProvider>
+        <ResumeProvider>
+          <BrowserRouter>
+            <AppContent />
+          </BrowserRouter>
+        </ResumeProvider>
+      </AuthProvider>
     </ErrorBoundary>
   );
 }

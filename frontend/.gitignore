@@ -1,0 +1,26 @@
+
+node_modules/
+frontend/dist/
+.next/
+.nuxt/
+
+# Temp / uploads
+backend/temp/
+temp/
+*.tmp
+
+# Debug logs
+debug.log
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user

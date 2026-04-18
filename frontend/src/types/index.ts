@@ -1,4 +1,4 @@
-/* ===== Shared TypeScript types for PolishCV ===== */
+/* ===== Shared TypeScript types for Upstride ===== */
 
 /* --- Upload --- */
 export interface UploadResponse {

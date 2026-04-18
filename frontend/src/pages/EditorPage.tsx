@@ -31,60 +31,31 @@ export default function EditorPage() {
 
   const [isGeneratingReadme, setIsGeneratingReadme] = useState(false)
   const [isGeneratingPortfolio, setIsGeneratingPortfolio] = useState(false)
-
-  // Automation portal base URL (Flask runs on 5000 locally)
-  const PORTAL_URL = 'http://localhost:5000'
-
-  // ── Build shared payload for README / Portfolio ────────
-  const buildPortalPayload = useCallback((theme?: string) => {
-    if (!resumeData) return null
-    return {
-      contact: {
-        full_name: resumeData.contact?.full_name || '',
-        email:     resumeData.contact?.email     || '',
-        phone:     resumeData.contact?.phone     || '',
-        linkedin:  (resumeData.contact as any)?.linkedin || (resumeData.contact as any)?.linkedin_url || '',
-        github:    (resumeData.contact as any)?.github   || (resumeData.contact as any)?.github_url   || '',
-      },
-      enhanced: enhancedData
-        ? {
-            objective:       enhancedData.objective,
-            skills_formatted: enhancedData.skills_formatted,
-            experience:      enhancedData.experience,
-            projects:        enhancedData.projects,
-            achievements:    enhancedData.achievements,
-          }
-        : {},
-      objective:       resumeData.objective        || '',
-      education:       resumeData.education        || [],
-      skills:          resumeData.skills           || [],
-      experience:      resumeData.experience       || [],
-      projects:        resumeData.projects         || [],
-      certifications:  resumeData.certifications   || [],
-      achievements:    resumeData.achievements     || [],
-      extracurricular: (resumeData as any).extracurricular || [],
-      domain:          resumeData.domain           || 'Software Engineer',
-      ...(theme ? { theme } : {}),
-    }
-  }, [resumeData, enhancedData])
+  const [selectedTheme, setSelectedTheme] = useState('blue')
+  const [showThemePicker, setShowThemePicker] = useState(false)
+  const themePickerRef = useRef<HTMLDivElement>(null)
 
   // ── GitHub README download ─────────────────────────────
   const generateReadme = useCallback(async () => {
-    const payload = buildPortalPayload()
-    if (!payload) return
+    if (!resumeData) return
     setIsGeneratingReadme(true)
+    const token = localStorage.getItem('upstride_token')
     try {
-      const res = await fetch(`${PORTAL_URL}/readme/generate-json`, {
+      const res = await fetch(`${API_URL}/api/readme/generate`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+        body:    JSON.stringify({ resume_data: resumeData, enhanced_data: enhancedData }),
       })
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Unknown error' }))
-        alert(`README generation failed: ${err.error || res.statusText}`)
+        const err = await res.json().catch(() => ({ detail: res.statusText }))
+        alert(`README generation failed: ${err.detail || res.statusText}`)
         return
       }
-      const blob = await res.blob()
+      const text = await res.text()
+      const blob = new Blob([text], { type: 'text/markdown' })
       const url  = URL.createObjectURL(blob)
       const a    = document.createElement('a')
       const name = resumeData?.contact?.full_name?.replace(/\s+/g, '_') || 'resume'
@@ -93,29 +64,33 @@ export default function EditorPage() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (err: any) {
-      alert(`Could not reach Automation Portal (localhost:5000). Make sure it is running.\n\n${err?.message || err}`)
+      alert(`README generation failed.\n\n${err?.message || err}`)
     } finally {
       setIsGeneratingReadme(false)
     }
-  }, [buildPortalPayload, resumeData])
+  }, [resumeData, enhancedData])
 
   // ── Portfolio download ────────────────────────────────
   const generatePortfolio = useCallback(async (theme = 'blue') => {
-    const payload = buildPortalPayload(theme)
-    if (!payload) return
+    if (!resumeData) return
     setIsGeneratingPortfolio(true)
+    const token = localStorage.getItem('upstride_token')
     try {
-      const res = await fetch(`${PORTAL_URL}/portfolio/generate-json`, {
+      const res = await fetch(`${API_URL}/api/portfolio/generate`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+        },
+        body:    JSON.stringify({ resume_data: resumeData, enhanced_data: enhancedData, theme }),
       })
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: 'Unknown error' }))
-        alert(`Portfolio generation failed: ${err.error || res.statusText}`)
+        const err = await res.json().catch(() => ({ detail: res.statusText }))
+        alert(`Portfolio generation failed: ${err.detail || res.statusText}`)
         return
       }
-      const blob = await res.blob()
+      const html = await res.text()
+      const blob = new Blob([html], { type: 'text/html' })
       const url  = URL.createObjectURL(blob)
       const a    = document.createElement('a')
       const name = resumeData?.contact?.full_name?.replace(/\s+/g, '_') || 'portfolio'
@@ -124,11 +99,36 @@ export default function EditorPage() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (err: any) {
-      alert(`Could not reach Automation Portal (localhost:5000). Make sure it is running.\n\n${err?.message || err}`)
+      alert(`Portfolio generation failed.\n\n${err?.message || err}`)
     } finally {
       setIsGeneratingPortfolio(false)
     }
-  }, [buildPortalPayload, resumeData])
+  }, [resumeData, enhancedData])
+
+  // ── Theme definitions for portfolio picker ────────────
+  const PORTFOLIO_THEMES = [
+    { key: 'blue',   label: 'Ocean Blue',   color: '#2563eb' },
+    { key: 'purple', label: 'Royal Purple', color: '#7c3aed' },
+    { key: 'green',  label: 'Emerald',      color: '#059669' },
+    { key: 'cyber',  label: 'Cyber',        color: '#6366f1' },
+    { key: 'rose',   label: 'Rose',         color: '#e11d48' },
+    { key: 'orange', label: 'Sunset',       color: '#ea580c' },
+    { key: 'teal',   label: 'Teal',         color: '#0d9488' },
+    { key: 'pink',   label: 'Hot Pink',     color: '#db2777' },
+    { key: 'indigo', label: 'Deep Indigo',  color: '#4338ca' },
+    { key: 'navy',   label: 'Navy Gold',    color: '#1e40af' },
+  ]
+
+  // Close theme picker when clicking outside
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (themePickerRef.current && !themePickerRef.current.contains(e.target as Node)) {
+        setShowThemePicker(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
 
   // ── Build the payload for /api/generate-latex ──────────
   const buildLatexPayload = useCallback(() => {
@@ -344,7 +344,7 @@ export default function EditorPage() {
 
       const link = document.createElement('a')
       link.href = `/api/download/${docx_id}?format=docx`
-      link.download = 'PolishCV_Resume.docx'
+      link.download = 'Upstride_Resume.docx'
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
@@ -565,34 +565,115 @@ export default function EditorPage() {
             {isGeneratingReadme ? 'Generating...' : 'GitHub README'}
           </button>
 
-          {/* Portfolio */}
-          <button
-            onClick={() => generatePortfolio('blue')}
-            disabled={isGeneratingPortfolio || isLoadingLatex}
-            title="Generate a portfolio website HTML from your resume (requires Automation Portal on localhost:5000)"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '6px 12px',
-              background: isGeneratingPortfolio ? '#1c1524' : '#13111c',
-              color: isGeneratingPortfolio ? '#6b7280' : '#a78bfa',
-              border: '1px solid #4c1d95',
-              borderRadius: '6px',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: isGeneratingPortfolio ? 'wait' : 'pointer',
-              opacity: isLoadingLatex ? 0.4 : 1,
-              whiteSpace: 'nowrap',
-            }}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="2" y1="12" x2="22" y2="12"/>
-              <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
-            </svg>
-            {isGeneratingPortfolio ? 'Generating...' : 'Portfolio'}
-          </button>
+          {/* Portfolio — theme picker + generate */}
+          <div ref={themePickerRef} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '4px' }}>
+
+            {/* Colour swatch toggle */}
+            <button
+              onClick={() => setShowThemePicker(p => !p)}
+              disabled={isGeneratingPortfolio || isLoadingLatex}
+              title="Pick portfolio colour theme"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '28px',
+                height: '28px',
+                padding: 0,
+                background: '#13111c',
+                border: `2px solid ${PORTFOLIO_THEMES.find(t => t.key === selectedTheme)?.color ?? '#4c1d95'}`,
+                borderRadius: '6px',
+                cursor: isGeneratingPortfolio ? 'not-allowed' : 'pointer',
+                opacity: isLoadingLatex ? 0.4 : 1,
+                flexShrink: 0,
+              }}
+            >
+              <div style={{
+                width: '14px',
+                height: '14px',
+                borderRadius: '3px',
+                background: PORTFOLIO_THEMES.find(t => t.key === selectedTheme)?.color ?? '#7c3aed',
+              }} />
+            </button>
+
+            {/* Generate button */}
+            <button
+              onClick={() => generatePortfolio(selectedTheme)}
+              disabled={isGeneratingPortfolio || isLoadingLatex}
+              title={`Generate portfolio — ${PORTFOLIO_THEMES.find(t => t.key === selectedTheme)?.label} theme`}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6px 12px',
+                background: isGeneratingPortfolio ? '#1c1524' : '#13111c',
+                color: isGeneratingPortfolio ? '#6b7280' : '#a78bfa',
+                border: '1px solid #4c1d95',
+                borderRadius: '6px',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: isGeneratingPortfolio ? 'wait' : 'pointer',
+                opacity: isLoadingLatex ? 0.4 : 1,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+              </svg>
+              {isGeneratingPortfolio ? 'Generating...' : 'Portfolio'}
+            </button>
+
+            {/* Theme picker dropdown */}
+            {showThemePicker && (
+              <div style={{
+                position: 'absolute',
+                top: '36px',
+                left: 0,
+                zIndex: 200,
+                background: '#0f172a',
+                border: '1px solid #1e293b',
+                borderRadius: '10px',
+                padding: '12px',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+                width: '220px',
+              }}>
+                <p style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '10px', fontWeight: 600 }}>
+                  Portfolio Theme
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px' }}>
+                  {PORTFOLIO_THEMES.map(theme => (
+                    <button
+                      key={theme.key}
+                      onClick={() => { setSelectedTheme(theme.key); setShowThemePicker(false) }}
+                      title={theme.label}
+                      style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '6px',
+                        background: theme.color,
+                        border: selectedTheme === theme.key
+                          ? '2px solid white'
+                          : '2px solid transparent',
+                        cursor: 'pointer',
+                        padding: 0,
+                        boxShadow: selectedTheme === theme.key
+                          ? `0 0 0 1px ${theme.color}`
+                          : 'none',
+                        transition: 'transform 0.1s',
+                      }}
+                      onMouseEnter={e => (e.currentTarget.style.transform = 'scale(1.15)')}
+                      onMouseLeave={e => (e.currentTarget.style.transform = 'scale(1)')}
+                    />
+                  ))}
+                </div>
+                <p style={{ fontSize: '10px', color: '#94a3b8', marginTop: '10px', textAlign: 'center' }}>
+                  {PORTFOLIO_THEMES.find(t => t.key === selectedTheme)?.label}
+                </p>
+              </div>
+            )}
+          </div>
 
           {tokenUsage && (
             <div

@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     )
 
     OPENAI_API_KEY: str
+    MONGODB_URL: str = ""
+    JWT_SECRET: str = "change-me-in-production"
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 1440  # 24 hours
     ALLOWED_ORIGIN: str = "http://localhost:5173"
     MAX_FILE_SIZE_MB: int = 5
     TEMP_DIR: str = "./temp"

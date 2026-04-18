@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import Settings, get_settings
 from app.middleware.error_handler import ErrorHandlerMiddleware
-from app.routers import upload, extract, enhance, ats, generate, templates, latex, latex_compile
+from app.routers import upload, extract, enhance, ats, generate, templates, latex, latex_compile, readme, portfolio, linkedin_review, auth, admin, leaderboard
 
 # ---------------------------------------------------------------------------
 # Cached settings accessor (used as a FastAPI dependency)
@@ -101,6 +101,8 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     except asyncio.CancelledError:
         logger.info("Cleanup task cancelled on shutdown")
     
+    from app.database import close_client
+    await close_client()
     logger.info("PolishCV backend shutting down")
 
 
@@ -129,7 +131,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 
@@ -167,6 +169,12 @@ app.include_router(templates.router)
 app.include_router(generate.router)
 app.include_router(latex.router)
 app.include_router(latex_compile.router)
+app.include_router(readme.router)
+app.include_router(portfolio.router)
+app.include_router(linkedin_review.router)
+app.include_router(auth.router)
+app.include_router(admin.router)
+app.include_router(leaderboard.router)
 
 
 # -- Health check -----------------------------------------------------------

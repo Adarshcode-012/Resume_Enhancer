@@ -1,113 +1,90 @@
-import { Link, useLocation } from "react-router-dom";
-
-const STEP_MAP: Record<string, number> = {
-  "/": 1,
-  "/upload": 1,
-  "/verify": 2,
-  "/templates": 3,
-  "/processing": 4,
-  "/review": 5,
-  "/editor": 6,
-  "/results": 7,
-  "/download": 7,
-};
-
-const STEP_LABELS = ["Upload", "Verify", "Template", "Enhancing", "Review", "Editor", "Download"];
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function Header() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const location = useLocation();
-  const currentStep = STEP_MAP[location.pathname] ?? 1;
 
-  const linkClass = (path: string) =>
-    `text-sm transition-colors duration-200 ${
-      location.pathname === path
-        ? "text-accent font-semibold"
-        : "text-text-secondary hover:text-text-primary"
-    }`;
+  function handleLogout() {
+    logout();
+    navigate("/login");
+  }
 
-  // Only show step indicator if not on home page
-  const showSteps = location.pathname !== "/" && currentStep > 1;
+  const navLink = (to: string, label: string) => (
+    <Link
+      to={to}
+      className="px-3 py-2 text-xs font-black uppercase tracking-wider"
+      style={{
+        color: location.pathname === to ? "#000" : "#888",
+        background: location.pathname === to ? "#F5C400" : "transparent",
+        border: location.pathname === to ? "2px solid #000" : "2px solid transparent",
+        transition: "all 0.1s",
+      }}
+      onMouseEnter={(e) => {
+        if (location.pathname !== to) e.currentTarget.style.color = "#000";
+      }}
+      onMouseLeave={(e) => {
+        if (location.pathname !== to) e.currentTarget.style.color = "#888";
+      }}
+    >
+      {label}
+    </Link>
+  );
 
   return (
-    <header className="glass sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-1.5">
-          <span className="text-lg font-bold text-text-primary">
-            Polish<span className="text-accent">CV</span>
+    <header
+      className="sticky top-0 z-50"
+      style={{ background: "#FFFFFF", borderBottom: "3px solid #000" }}
+    >
+      <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-0.5">
+          <span className="text-xl font-black uppercase tracking-tighter" style={{ color: "#F5C400", WebkitTextStroke: "1px #000" }}>
+            Up
+          </span>
+          <span className="text-xl font-black uppercase tracking-tighter" style={{ color: "#000" }}>
+            stride
           </span>
         </Link>
 
-        {/* Navigation */}
-        <nav className="flex items-center gap-6">
-          <Link to="/" className={linkClass("/")}>
-            Home
-          </Link>
-          <Link to="/upload" className={linkClass("/upload")}>
-            Enhance
-          </Link>
-          <Link
-            to="/upload"
-            className="px-4 py-2 rounded-lg gradient-primary text-white text-sm font-medium hover:opacity-90 transition-opacity"
-          >
-            Get Started
-          </Link>
+        <nav className="flex items-center gap-1 flex-wrap">
+          {navLink("/founder-intern", "Founder's Office Intern")}
+
+          {user && (
+            <>
+              {navLink("/leaderboard", "Leaderboard")}
+              {navLink("/upload", "Resume")}
+              {navLink("/linkedin-review", "LinkedIn")}
+              {user.is_admin && navLink("/admin", "Admin")}
+
+              <div className="flex items-center gap-2 ml-2 pl-2" style={{ borderLeft: "2px solid #ddd" }}>
+                <span className="text-xs font-bold" style={{ color: "#aaa" }}>
+                  {user.email.split("@")[0]}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="px-3 py-2 text-xs font-black uppercase tracking-wider"
+                  style={{ background: "transparent", border: "2px solid #000", color: "#000", cursor: "pointer" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "#000"; e.currentTarget.style.color = "#F5C400"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#000"; }}
+                >
+                  Logout
+                </button>
+              </div>
+            </>
+          )}
+
+          {!user && (
+            <Link
+              to="/login"
+              className="px-5 py-2 text-xs font-black uppercase tracking-wider ml-2"
+              style={{ background: "#F5C400", color: "#000", border: "2px solid #000", boxShadow: "3px 3px 0 #000" }}
+            >
+              Sign In →
+            </Link>
+          )}
         </nav>
       </div>
-
-      {/* Step Indicator */}
-      {showSteps && (
-        <div className="border-t border-border-light bg-gradient-to-r from-bg-light to-bg-primary">
-          <div className="max-w-6xl mx-auto px-6 py-3">
-            <div className="flex items-center justify-between gap-2">
-              {STEP_LABELS.map((label, i) => {
-                const stepNum = i + 1;
-                const isDone = stepNum < currentStep;
-                const isActive = stepNum === currentStep;
-
-                return (
-                  <div key={label} className="flex items-center flex-1">
-                    {/* Step Pill */}
-                    <div
-                      className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-semibold transition-all ${
-                        isDone
-                          ? "bg-teal-100 text-teal-700"
-                          : isActive
-                          ? "bg-teal-600 text-white ring-2 ring-teal-400 ring-offset-2 ring-offset-bg-light"
-                          : "bg-gray-200 text-gray-500"
-                      }`}
-                    >
-                      {isDone ? "✓" : stepNum}
-                    </div>
-
-                    {/* Label */}
-                    <span
-                      className={`text-xs font-medium ml-2 ${
-                        isDone
-                          ? "text-teal-700"
-                          : isActive
-                          ? "text-teal-600 font-semibold"
-                          : "text-gray-500"
-                      }`}
-                    >
-                      {label}
-                    </span>
-
-                    {/* Line to next step */}
-                    {i < STEP_LABELS.length - 1 && (
-                      <div
-                        className={`flex-1 h-1 mx-2 rounded-full transition-colors ${
-                          isDone ? "bg-teal-200" : "bg-gray-200"
-                        }`}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }

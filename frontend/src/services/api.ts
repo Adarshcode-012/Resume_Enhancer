@@ -32,9 +32,11 @@ const api = axios.create({
   maxBodyLength: 50 * 1024 * 1024,   // 50 MB
 });
 
-// Log all requests and responses for debugging
+// Attach JWT token if present
 api.interceptors.request.use(
   (config) => {
+    const token = localStorage.getItem("upstride_token");
+    if (token) config.headers["Authorization"] = `Bearer ${token}`;
     console.log(`[AXIOS] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
     return config;
   },
