@@ -2,6 +2,10 @@
 
 An AI-powered resume enhancement platform for college students and fresh graduates. Upload your resume, get AI-powered improvements, edit in a live Overleaf-style LaTeX editor, and download in Word or PDF.
 
+
+https://github.com/user-attachments/assets/dbdd2360-cb21-4500-8ea8-11cb1c1871c4
+
+
 ## Features
 
 - Upload PDF or DOCX resume
