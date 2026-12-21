@@ -1,6 +1,8 @@
 """Resume upload router — accepts PDF/DOCX files, validates, saves with UUID."""
 
 import logging
+from io import BytesIO
+from zipfile import BadZipFile, ZipFile
 
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 from pydantic import BaseModel
@@ -70,8 +72,8 @@ async def upload_template(
     """Upload a custom DOCX template.
 
     - Accepts only .docx files
-    - Validates MIME type strictly using python-magic (not just filename)
-    - Validates that template contains at least 3 placeholder tokens
+    - Checks that the archive contains Word document parts
+    - Checks for usable template content
     - Saves with UUID, no original filename in path
     - Returns template_id
     """
@@ -82,31 +84,13 @@ async def upload_template(
             detail="Only .docx files are supported for custom templates.",
         )
 
-    # Read file contents
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-
-    if len(contents) > settings.max_file_size_bytes:
-        max_mb = settings.max_file_size_bytes / (1024 * 1024)
-        raise HTTPException(
-            status_code=400,
-            detail=f"File too large. Maximum size is {max_mb:.0f} MB.",
-        )
-
-    # MIME type check using python-magic (actual file bytes, not Content-Type header)
-    detected_mime = magic.from_buffer(contents, mime=True)
-    expected_mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    if detected_mime != expected_mime:
-        logger.warning(
-            "Template upload rejected: MIME mismatch detected=%s, expected=%s",
-            detected_mime,
-            expected_mime,
-        )
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid file type. File content does not match .docx format.",
-        )
+    contents, _ = await validate_file(file, settings.max_file_size_bytes)
+    try:
+        with ZipFile(BytesIO(contents)) as archive:
+            archive.getinfo("[Content_Types].xml")
+            archive.getinfo("word/document.xml")
+    except (BadZipFile, KeyError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid DOCX template.") from exc
 
     # Save temporarily to analyze structure
     from uuid import uuid4
