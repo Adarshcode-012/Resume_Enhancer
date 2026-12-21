@@ -237,11 +237,11 @@ export default function EditorPage() {
         template_choice: 'builtin:classic_pro',
       }
 
-      const res = await axios.post('/api/generate', payload)
+      const res = await axios.post(`${API_URL}/api/generate`, payload)
       const { docx_id } = res.data
 
       const link = document.createElement('a')
-      link.href = `/api/download/${docx_id}?format=docx`
+      link.href = `${API_URL}/api/download/${docx_id}?format=docx`
       link.download = 'PolishCV_Resume.docx'
       document.body.appendChild(link)
       link.click()
